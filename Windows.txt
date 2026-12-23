@@ -1,4 +1,4 @@
-Extract all files to a writable Windows folder under Downloads. Double-click Start.cmd from File Explorer. Keep the console open. This Windows version selects a new local port each time and verifies the exact dashboard response before opening the browser. Use only the new http://127.0.0.1 address shown in that window. Old bookmarks will not work.
+Install Go 1.22 or later. Extract all files to a writable Windows folder under Downloads. Double-click Start.cmd from File Explorer. Start.cmd builds ipo-observer.exe on first use. Keep the console open. This Windows version selects a new local port each time and verifies the exact dashboard response before opening the browser. Use only the new http://127.0.0.1 address shown in that window. Old bookmarks will not work.
 
 If the local check passes but the browser resets the connection, try the same address in a private window in a second browser. In Windows PowerShell run the following with the actual address in place of URL
 

@@ -4,7 +4,7 @@ runs/
 inbox/*
 !inbox/example.txt
 .go-cache/
-sentinel
+/ipo-observer
 *.exe
 *.pem
 *.key
