@@ -2,6 +2,8 @@
 
 Compare Indian IPO financials, analyse prospectuses and schedule research for a morning report.
 
+[![IPO Observer demo showing the dashboard, cash flow comparison and recovery test](demo/IPO-Observer-preview.gif)](https://raw.githubusercontent.com/rhysch/ipo-observer/main/demo/IPO-Observer.mp4)
+
 [Watch the 80-second IPO Observer demo](https://raw.githubusercontent.com/rhysch/ipo-observer/main/demo/IPO-Observer.mp4)
 
 ## Run locally
