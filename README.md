@@ -2,6 +2,8 @@
 
 Compare Indian IPO financials, analyse prospectuses and schedule research for a morning report.
 
+[Watch the 80-second IPO Observer demo](https://raw.githubusercontent.com/rhysch/ipo-observer/main/demo/IPO-Observer.mp4)
+
 ## Run locally
 
 Install [Go 1.22 or newer](https://go.dev/dl/), then run these commands.
