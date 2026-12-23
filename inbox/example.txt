@@ -1,0 +1,7 @@
+INR crore
+FY2025 FY2026
+Revenue from operations 820 1085
+Net profit 96 127
+Operating cash flow 74 (23)
+Total debt 250 295
+Total equity 510 620

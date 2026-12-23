@@ -1,0 +1,42 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>IPO Observer</title>
+<style>
+*{box-sizing:border-box}body{color-scheme:dark;margin:0;background:#050505;color:#f6f6f6;font:16px/1.55 system-ui,sans-serif}main,nav{width:min(900px,92%);margin:auto}nav,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}nav{padding:24px 0;border-bottom:1px solid #292929}strong{font-size:19px;letter-spacing:-.6px}b,summary,a{color:#b2f7bf}h1{margin:40px 0 6px;font-size:clamp(32px,6vw,52px);line-height:1.1;letter-spacing:-2px}p,small,footer,label{color:#bdbdbd}article,details{padding:20px;background:#101010;border:1px solid #2b2b2b;border-radius:16px;margin:18px 0}textarea,input{background:#060606;color:white;border:1px solid #393939;border-radius:9px;padding:12px;font:inherit;width:100%;margin:6px 0 14px}textarea{resize:vertical}button,summary{cursor:pointer;font-weight:600}button{border:0;border-radius:10px;padding:13px 19px;background:#b2f7bf;color:#092910;font-size:15px}button.secondary{background:#252525;color:white}button:disabled{opacity:.55;cursor:wait}button:hover{filter:brightness(1.15)}h2{font-size:21px;margin:0}small,footer,label{font-size:14px}footer{padding:12px 0 50px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}a{display:block;overflow-wrap:anywhere;margin:10px 0}#status{color:#b2f7bf}#err{color:#ffbd99}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}td,th{padding:12px 14px;border-bottom:1px solid #333;min-width:104px}th{color:#b2f7bf}td{vertical-align:top}details details{margin:8px 0;padding:12px}input::file-selector-button{background:#292929;border:none;padding:8px;color:white;border-radius:5px}#setup{padding:12px 0;border:0;margin:0 0 12px}#setup p{font-size:14px}
+@media(max-width:580px){article,details{padding:14px}button{width:100%}nav{padding:14px 0}h1{margin-top:24px}}
+@media print{body,article,details,pre,p,a,small,footer,b{background:white!important;color:black!important}button,#form,#local,nav,.intro{display:none}article{border:0;padding:0}.scroll{overflow:visible}td,th{min-width:0;padding:4px;color:black}}
+</style>
+<nav><strong><b>◒</b> IPO Observer</strong><small>India &nbsp; / &nbsp; IPO research</small></nav>
+<main><article><b>Interactive preview · Fictional data</b><p>Choose a status to see how it appears. No requests are sent, scheduled or billed.</p><div class=row id=states></div></article><h1>Morning brief</h1><p class=intro>Choose a company or let IPO Observer look for upcoming Indian IPOs.</p>
+<article id=form>
+<label for=task>What should I research?</label>
+<textarea id=task rows=3 maxlength=1500>Find open and upcoming Indian IPOs. Compare their financials, valuations, promoters and biggest risks.</textarea>
+<p id=quota role=status>3 of 3 requests left today · Resets at midnight UTC</p>
+<details><summary>Schedule or attach a PDF</summary>
+<p>Leave the time blank to start now. The server must stay online. This is a one-time start, not a delivery deadline.</p>
+<label for=when>Start time on this computer</label><input id=when type=datetime-local>
+<label for=pdf>Optional prospectus or selected pages · PDF up to 8 MB</label><input disabled id=pdf type=file accept="application/pdf">
+<small>Attaching a PDF replaces web search. Use a short excerpt for long filings.</small></details>
+<p><small>Your host covers research costs. Your task and any PDF go to OpenRouter. Use public filings only. The server stores your latest report and keeps a queued PDF until processing finishes.</small></p>
+<div class=row><button id=start>Simulate research</button><button id=cancel class=secondary hidden>Cancel schedule</button><span id=status role=status></span></div><div id=err role=alert></div>
+</article>
+<article id=result hidden><div class=row><h2 id=heading>Research</h2><button class=secondary onclick="window.print()">Print / Save PDF</button></div><p id=meta></p><pre id=answer></pre><div id=links></div></article>
+<details><summary>Free comparison · No API key</summary><p>In the full app you can load formatted financial files and compare companies.</p></details></main>
+<script>
+const el=id=>document.getElementById(id)
+function preview(state){
+ const ready=state==='Ready',scheduled=state==='Scheduled',active=state==='Researching'
+ el('quota').textContent=(state==='New task'?3:2)+' of 3 requests left today · Resets at midnight UTC'
+ el('result').hidden=!ready
+ el('cancel').hidden=!scheduled
+ el('start').disabled=scheduled||active
+ el('start').textContent=scheduled?'Scheduled':active?'Researching…':'Simulate research'
+ el('heading').textContent='Ready'
+ el('meta').textContent='Fictional report · Aster Works'
+ el('answer').textContent='Revenue rose 32.3% and net margin reached 11.7%. Operating cash flow turned negative at ₹23 crore below zero. Review receivables and inventory before drawing conclusions.'
+ el('status').textContent=scheduled?'Starts '+(el('when').value.replace('T',' ')||'tomorrow at 5:54 AM')+' · Example only':active?'Research is running. The report will appear below when complete.':ready?'Report ready below':''
+}
+for(const state of ['New task','Scheduled','Researching','Ready']){
+ const b=document.createElement('button');b.className='secondary';b.textContent=state;b.onclick=()=>preview(state);el('states').append(b)
+}
+el('start').onclick=()=>preview(el('when').value?'Scheduled':'Ready')
+el('cancel').onclick=()=>preview('New task')
+</script></html>

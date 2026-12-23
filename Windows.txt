@@ -1,0 +1,7 @@
+Extract all files to a writable Windows folder under Downloads. Double-click Start.cmd from File Explorer. Keep the console open. This Windows version selects a new local port each time and verifies the exact dashboard response before opening the browser. Use only the new http://127.0.0.1 address shown in that window. Old bookmarks will not work.
+
+If the local check passes but the browser resets the connection, try the same address in a private window in a second browser. In Windows PowerShell run the following with the actual address in place of URL
+
+curl.exe --noproxy "*" --max-time 5 -sS -o NUL -w "%{http_code}" URL
+
+HTTP 200 means Windows can fetch the worksheet. The connection check does not contact OpenRouter. Offline.html is a local worksheet only.

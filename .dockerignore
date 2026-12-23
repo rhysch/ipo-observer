@@ -1,0 +1,8 @@
+*
+!go.mod
+!*.go
+!index.html
+!inbox/
+inbox/*
+!inbox/example.txt
+!Dockerfile

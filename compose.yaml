@@ -1,0 +1,15 @@
+services:
+  observer:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:?Set the dedicated server key}
+      OBSERVER_USERS: ${OBSERVER_USERS:?Set invited accounts}
+      OBSERVER_ORIGIN: ${OBSERVER_ORIGIN:?Set public HTTPS origin}
+      OBSERVER_DAILY_USD: ${OBSERVER_DAILY_USD:-1}
+    volumes:
+      - observer-data:/data
+volumes:
+  observer-data:

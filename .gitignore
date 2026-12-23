@@ -1,0 +1,16 @@
+.env*
+observer-data/
+runs/
+inbox/*
+!inbox/example.txt
+.go-cache/
+sentinel
+*.exe
+*.pem
+*.key
+*.log
+*.zip
+*.pdf
+*.checkpoint
+*.new
+*.tmp

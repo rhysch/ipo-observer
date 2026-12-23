@@ -1,0 +1,120 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>IPO Observer</title>
+<style>
+*{box-sizing:border-box}body{color-scheme:dark;margin:0;background:#050505;color:#f6f6f6;font:16px/1.55 system-ui,sans-serif}main,nav{width:min(900px,92%);margin:auto}nav,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}nav{padding:24px 0;border-bottom:1px solid #292929}strong{font-size:19px;letter-spacing:-.6px}b,summary,a{color:#b2f7bf}h1{margin:40px 0 6px;font-size:clamp(32px,6vw,52px);line-height:1.1;letter-spacing:-2px}p,small,footer,label{color:#bdbdbd}article,details{padding:20px;background:#101010;border:1px solid #2b2b2b;border-radius:16px;margin:18px 0}textarea,input{background:#060606;color:white;border:1px solid #393939;border-radius:9px;padding:12px;font:inherit;width:100%;margin:6px 0 14px}textarea{resize:vertical}button,summary{cursor:pointer;font-weight:600}button{border:0;border-radius:10px;padding:13px 19px;background:#b2f7bf;color:#092910;font-size:15px}button.secondary{background:#252525;color:white}button:disabled{opacity:.55;cursor:wait}button:hover{filter:brightness(1.15)}h2{font-size:21px;margin:0}small,footer,label{font-size:14px}footer{padding:12px 0 50px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}a{display:block;overflow-wrap:anywhere;margin:10px 0}#status{color:#b2f7bf}#err{color:#ffbd99}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}td,th{padding:12px 14px;border-bottom:1px solid #333;min-width:104px}th{color:#b2f7bf}td{vertical-align:top}details details{margin:8px 0;padding:12px}input::file-selector-button{background:#292929;border:none;padding:8px;color:white;border-radius:5px}#setup{padding:12px 0;border:0;margin:0 0 12px}#setup p{font-size:14px}
+@media(max-width:580px){article,details{padding:14px}button{width:100%}nav{padding:14px 0}h1{margin-top:24px}}
+@media print{body,article,details,pre,p,a,small,footer,b{background:white!important;color:black!important}button,#form,#local,nav,.intro{display:none}article{border:0;padding:0}.scroll{overflow:visible}td,th{min-width:0;padding:4px;color:black}}
+</style>
+<nav><strong><b>◒</b> IPO Observer</strong><small>India &nbsp; / &nbsp; IPO research</small></nav>
+<main><h1>Morning brief</h1><p class=intro>Choose a company or let IPO Observer look for upcoming Indian IPOs.</p>
+<article id=form>
+<label for=task>What should I research?</label>
+<textarea id=task rows=3 maxlength=1500>Find open and upcoming Indian IPOs. Compare their financials, valuations, promoters and biggest risks.</textarea>
+<p id=quota role=status>Checking research availability…</p>
+<details><summary>Schedule or attach a PDF</summary>
+<p>Leave the time blank to start now. The server must stay online. This is a one-time start, not a delivery deadline.</p>
+<label for=when>Start time on this computer</label><input id=when type=datetime-local>
+<label for=pdf>Optional prospectus or selected pages · PDF up to 8 MB</label><input id=pdf type=file accept="application/pdf">
+<small>Attaching a PDF replaces web search. Use a short excerpt for long filings.</small></details>
+<p><small>Your host covers research costs. Your task and any PDF go to OpenRouter. Use public filings only. The server stores your latest report and keeps a queued PDF until processing finishes.</small></p>
+<div class=row><button id=start disabled>Research now</button><button id=cancel class=secondary hidden>Cancel schedule</button><span id=status role=status></span></div><div id=err role=alert></div>
+</article>
+<article id=result hidden><div class=row><h2 id=heading>Research</h2><button class=secondary onclick="window.print()">Print / Save PDF</button></div><p id=meta></p><pre id=answer></pre><div id=links></div></article>
+<details id=local><summary>Free comparison · No API key</summary>
+<p>Select one or more formatted .txt files, paste figures, or try the fictional example. Selected text excerpts go to the server for calculation. No web search.</p>
+<input type=file id=files multiple accept=".txt,.json" aria-label="Financial files">
+<input id=issuer value="Fictional example" aria-label="Company">
+<textarea id=raw rows=7 aria-label="Financial figures">INR crore
+FY2025 FY2026
+Revenue from operations 820 1085
+Net profit 96 127
+Operating cash flow 74 (23)
+Total debt 250 295
+Total equity 510 620</textarea>
+<button id=go>Compare figures</button>
+<p id=msg></p></details>
+<article id=sheet hidden><div class=row><h2>Financial comparison</h2><button class=secondary id=download>Export JSON</button><button class=secondary onclick="print()">Print / Save PDF</button></div><p>₹ crore · Check reporting periods before comparing.</p><div id=rows></div></article>
+<footer>Research only. AI can misread filings. Verify figures, dates and source links before making decisions.</footer></main>
+<script>
+const $=id=>document.getElementById(id)
+const make=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;return el}
+async function api(path,body){
+ const res=await fetch(path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+ if(!res.ok)throw Error(await res.text())
+ return res.json()
+}
+let busy=false,prev='',phase=''
+function label(){
+ $('start').textContent=busy?(phase==='Scheduled'?'Scheduled':'Researching…'):$('when').value?'Schedule research':$('pdf').files.length?'Analyse PDF':'Research now'
+}
+$('when').onchange=$('pdf').onchange=label
+if(location.protocol==='file:'){
+ $('form').textContent='Open your IPO Observer server link or use Offline.html for local calculations.'
+ throw Error('Use the server link')
+}
+function show({job:j,configured,remaining,hosted}){
+ $('quota').textContent=configured?remaining+' of 3 requests left today · Resets at midnight UTC':'Research is offline. Your host needs to configure OpenRouter. Free comparison still works.'
+ phase=j.State;busy=['Scheduled','Researching'].includes(j.State)
+ $('start').disabled=busy||!configured;$('cancel').hidden=j.State!=='Scheduled';label()
+
+ const startTime=new Date(j.At).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'long'})
+ $('status').textContent=j.State==='Scheduled'?'Starts '+startTime+(hosted?'. You can close this tab.':'. Keep this computer awake and the server running.'):j.State==='Researching'?'Research is running. The report will appear below when complete.':j.State==='Ready'?'Report ready below':j.State||''
+ if(j.Updated===prev&&j.State===$('heading').textContent)return
+ prev=j.Updated;$('result').hidden=!j.Text;$('heading').textContent=j.State
+ $('meta').textContent=j.Task+' · '+new Date(j.Updated).toLocaleString()
+ $('answer').textContent=j.Text;$('links').replaceChildren()
+ for(const link of j.Links||[]){
+ if(!link.URL.startsWith('https://'))continue
+ const a=make('a',(link.Title||'Source')+' · '+new URL(link.URL).hostname)
+ a.href=link.URL;a.target='_blank';a.rel='noopener noreferrer';$('links').append(a)
+ }
+}
+async function refresh(){try{show(await api('/research'))}catch{$('err').textContent='Cannot reach your research server. Check your sign-in and refresh.'}}
+refresh();setInterval(()=>{if(busy)refresh()},4000)
+$('cancel').onclick=async()=>{try{show(await api('/research',{Cancel:true}))}catch(e){$('err').textContent=e.message}}
+$('start').onclick=async()=>{
+ $('err').textContent=''
+ $('start').disabled=true
+ try{
+ const f=$('pdf').files[0]
+ if(f&&f.size>8*1024*1024)throw Error('Choose a PDF under 8 MB.')
+ const pdf=f?await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)}):''
+ const at=$('when').value
+ show(await api('/research',{Task:$('task').value,At:at?new Date(at).toISOString():'',PDF:pdf}))
+ $('pdf').value='';$('when').value='';
+ }catch(e){$('err').textContent=e.message;$('start').disabled=false}
+}
+let reports=[]
+function render(list){
+ const box=$('rows');box.replaceChildren()
+ const table=make('table',''),head=make('tr','')
+ for(const h of ['Issuer','FY','Growth','Margin','Debt / equity','Cash flow'])head.append(make('th',h))
+ table.append(head)
+ const wrap=make('div','');wrap.className='scroll';wrap.append(table);box.append(wrap)
+ for(const a of list){
+ const row=make('tr',''),ok=!a.issues.length
+ const metric=prefix=>ok?a.notes.find(n=>n.startsWith(prefix))?.slice(prefix.length)||'—':'—'
+ for(const v of [a.name,a.years.join('–'),metric('Revenue change '),metric('Net margin '),metric('Debt / equity '),ok?a.data[2].values[1]:'—'])row.append(make('td',v))
+ table.append(row)
+ const d=make('details','');d.open=true;d.append(make('summary',a.name+' · '+(ok?'Findings':'Check data')))
+ d.append(make('pre',[...a.issues,...a.notes,...a.events,a.questions].filter(Boolean).join('\n')))
+ d.append(make('pre',a.data.map(v=>'L'+v.line+'  '+v.source).join('\n')));box.append(d)
+ }
+ reports=list;$('sheet').hidden=false;$('sheet').scrollIntoView()
+}
+$('go').onclick=async()=>{
+ $('go').disabled=true;$('msg').textContent=''
+ try{
+ const list=[],files=[...$('files').files]
+ if(files.length>25)throw Error('Select up to 25 files.')
+ for(const f of files){
+ if(f.size>131072)throw Error('Use small formatted excerpts.')
+ const raw=await f.text()
+ if(f.name.endsWith('.json'))list.push(...[JSON.parse(raw)].flat())
+ else list.push(await api('/analyze',{name:f.name,raw}))
+ }
+ if(!files.length)list.push(await api('/analyze',{name:$('issuer').value,raw:$('raw').value}))
+ render(list)
+ }catch(e){$('msg').textContent='Check files and server. '+e.message}finally{$('go').disabled=false}
+}
+$('download').onclick=()=>{const a=make('a','');a.href=URL.createObjectURL(new Blob([JSON.stringify(reports,null,2)]));a.download='comparison.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+</script></html>

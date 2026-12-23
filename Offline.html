@@ -1,0 +1,72 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>IPO Observer • Morning brief</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f1;color:#142d30;font:15px/1.55 system-ui}header{background:#102e31;color:white}nav,main{max-width:1110px;margin:auto;padding:22px 5%}nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}nav strong{font-size:20px;letter-spacing:-.6px}nav b{color:#bbf48e}small,label{font:bold 11px monospace;letter-spacing:1.5px;text-transform:uppercase}h1{font-size:clamp(32px,5vw,50px);letter-spacing:-2px;line-height:1.1;margin:15px 0}h2{font-size:19px;margin:0 0 16px}button,summary{cursor:pointer}button{background:#154c48;color:white;padding:12px 18px;border:none;border-radius:9px;font-weight:bold}button:hover{background:#28786e}article,details{background:white;border:1px solid #dfe4dc;padding:23px;border-radius:17px;margin:16px 0}section{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}section article{margin:0;min-width:0}article.dark{background:#113c3c;color:white;background-image:radial-gradient(ellipse at 98% 140%,#327d68,transparent 62%)}.dark small{color:#c2f398}.dark h2{font-size:28px;margin:10px 0;overflow-wrap:anywhere}span{display:inline-block;background:#d7f5b7;color:#174638;padding:5px 10px;border-radius:6px;font-size:13px}p{margin:10px 0}textarea,input{width:100%;padding:12px;border:1px solid #ccd9d3;border-radius:8px;margin:7px 0 14px;font-size:15px}textarea{height:195px}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:13px 3px;border-bottom:1px solid #eee;text-align:right}td:first-child,th:first-child{text-align:left}i{display:block;height:5px;background:#1d8573;border-radius:4px;margin:6px 0 0 auto}td:nth-child(2) i{background:#b6c9c3}aside{color:#914914;background:#fff3df;padding:10px;border-radius:8px;margin:8px 0}footer{font-size:13px;color:#526761;margin:25px 0}summary{font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere} @media(max-width:720px){section{grid-template-columns:1fr}article{padding:15px}}@media print{button,#edit,nav{display:none}}
+body{color-scheme:dark;background:#050505;color:white}header,article,details,article.dark{background:#101010;color:#eee;border-color:#333}input,textarea{background:#050505;color:white;border-color:#444}button,button:hover{background:#b2f7bf;color:#092910}footer{color:#ccc}td,th{border-color:#333}aside{background:#271b0e;color:#ffc17e}nav b,.dark small{color:#b2f7bf} </style>
+<header><nav><strong><b>◒</b>  IPO Observer</strong><small>India &nbsp; / &nbsp; Research desk</small></nav></header>
+<main><div class=row><h1>Morning brief</h1><button onclick="edit.open=true;edit.scrollIntoView();issuer.focus()">＋ New analysis</button></div>
+<details id=edit><summary>Enter financials or open a worker report</summary>
+<p>Replace the fictional example with two consecutive years of figures in ₹ crore. Keep the labels and year order. Use plain numbers without commas.</p>
+<label for=issuer>Issuer</label><input id=issuer value="Aster Works · Fictional example">
+<label for=raw>Financial excerpt</label><textarea id=raw>
+INR crore
+FY2025 FY2026
+Revenue from operations 820 1085
+Net profit 96 127
+Operating cash flow 74 (23)
+Total debt 250 295
+Total equity 510 620
+</textarea><button id=go>Analyse figures</button><hr><label for=upload>Load .txt excerpt or .json report</label><input type=file id=upload accept=".txt,.json"><div id=error></div></details>
+<div id=output></div><footer>Research worksheet only. Verify figures against the prospectus. This tool does not estimate listing gains, assess suitability or recommend investments.</footer>
+<button onclick="print()">Print / Save PDF</button> <button id=download>Export JSON</button></main>
+<script>
+const fields=['Revenue from operations','Profit after tax','Operating cash flow','Total debt','Total equity']
+const aliases=['Operating revenue','Net profit','Net cash from operating activities','Total borrowings','Shareholders equity']
+function analyze(name,raw){
+ const data=[],issues=[],events=[]
+ const lines=raw.split(/\r?\n/).map(s=>s.trim())
+ const headers=lines.filter(s=>/^FY\d{4}\s+FY\d{4}$/i.test(s))
+ const years=headers[0]?.match(/\d+/g)||[]
+ if(headers.length!==1||+years[1]!==+years[0]+1||!lines.some(s=>/^(INR|Rs\.?|₹) (in )?crores?$/i.test(s)))issues.push('Specify INR crore and two consecutive years, oldest first.')
+ const num='(?:-?\\d[\\d,]*(?:\\.\\d+)?|\\([\\d,]+(?:\\.\\d+)?\\))'
+ for(const [i,key] of fields.entries()){
+ const pattern=new RegExp('^('+key+'|'+aliases[i]+')\\s*:?\\s+('+num+')\\s+('+num+')$','i')
+ const hits=lines.map((s,k)=>({m:s.match(pattern),line:k+1})).filter(x=>x.m)
+ if(hits.length!==1){issues.push(key+(hits.length?' appears twice':' needs two values'));continue}
+ const {m,line}=hits[0]
+ if(m[1].toLowerCase()!==key.toLowerCase())events.push('Mapped '+m[1]+' → '+key)
+ if(m.slice(2).some(s=>s.includes(","))){issues.push("Remove grouping commas in "+key);continue}
+ const values=m.slice(2).map(s=>Number(s.replaceAll(',','').replace('(','-').replace(')','')))
+ if(!values.every(Number.isFinite)){issues.push('Invalid '+key);continue}
+ data.push({key,values,line,source:m[0]})
+ }
+ const notes=[]
+ if(!issues.length){
+ const [[r,R],[p,P],[c,C],[d,D],[e,E]]=data.map(x=>x.values)
+ if(r>0)notes.push('Revenue change '+((R/r-1)*100).toFixed(1)+'%')
+ if(R>0)notes.push('Net margin '+(100*P/R).toFixed(1)+'%')
+ if(E>0)notes.push('Debt / equity '+(D/E).toFixed(2)+'×')
+ else notes.push('Review nonpositive equity')
+ if(C<0)notes.push('Review negative operating cash flow')
+ if(P>0&&C<P)notes.push('Cash flow below reported profit')
+ if(P<p)notes.push('Profit declined')
+ if(D>d)notes.push('Debt increased')
+ }
+ return {name,years,data,issues,events,notes}
+}
+if(typeof module!=='undefined')module.exports=analyze
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+let current
+function draw(a){
+const rows=a.data.map(d=>{
+const max=Math.max(1,...d.values.map(Math.abs))
+return '<tr><td>'+esc(d.key)+'</td>'+d.values.map(v=>'<td>'+esc(v)+'<i style="width:'+Math.abs(v)/max*100+'%"></i></td>').join('')+'</tr>'
+}).join('')
+const wrap=(arr,tag)=>arr.map(t=>'<'+tag+'>'+esc(t)+'</'+tag+'>').join('')
+output.innerHTML='<article class=dark><small>Financial review &nbsp; / &nbsp; INR crore</small><div class=row><h2>'+esc(a.name)+'</h2><span>'+a.data.length+'/5 rows · '+(a.issues.length?'Review needed':'Extracted')+'</span></div></article><section><article><h2>Yearly comparison</h2><table><tr><th>Metric</th><th>FY '+esc(a.years[0]||'—')+'</th><th>FY '+esc(a.years[1]||'—')+'</th></tr>'+rows+'</table><p>Bars compare absolute values within each row.</p></article><article><h2>Key findings</h2>'+wrap(a.issues,'aside')+wrap(a.notes.filter(n=>/[%×]$/.test(n)),'p')+wrap(a.notes.filter(n=>! /[%×]$/.test(n)),'aside')+'</article></section>'+(a.questions?'<article><h2>AI questions for review</h2><pre>'+esc(a.questions)+'</pre></article>':'')+'<details><summary>Source lines & extraction notes</summary>'+wrap(a.events,'p')+wrap(a.data.map(d=>'L'+d.line+'  '+d.source),'pre')+'</details>'
+current=a;edit.open=false;error.textContent=''
+}
+go.onclick=()=>draw(analyze(issuer.value,raw.value))
+upload.onchange=async()=>{try{const f=upload.files[0],s=await f.text();if(f.name.endsWith('.json'))draw(JSON.parse(s));else{issuer.value=f.name;raw.value=s;go.click()}}catch{error.textContent='Unable to read this file. Use an exported report or text excerpt.'}}
+download.onclick=()=>{const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([JSON.stringify(current,null,2)]));link.download='brief.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
+go.click()
+</script></html>
