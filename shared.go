@@ -236,7 +236,12 @@ func jobs(w http.ResponseWriter, q *http.Request, n string) {
 		}
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]any{"job": a.Job, "remaining": quota - a.Counts[day(now)], "configured": configured(), "hosted": hosted})
+	available := map[string]int{}
+	for i := 0; i <= 2; i++ {
+		date := day(now.AddDate(0, 0, i))
+		available[date] = quota - a.Counts[date]
+	}
+	json.NewEncoder(w).Encode(map[string]any{"job": a.Job, "remaining": available[day(now)], "available": available, "today": day(now), "configured": configured(), "hosted": hosted})
 }
 func claim(n string) (account, bool) {
 	lock.Lock()

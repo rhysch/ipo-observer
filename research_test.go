@@ -140,3 +140,22 @@ func TestLimits(t *testing.T) {
 		t.Fatal("host startup should fail")
 	}
 }
+
+func TestDailyAvailability(t *testing.T) {
+	sharedTest(t)
+	tomorrow := time.Now().UTC().Add(24 * time.Hour)
+	payload, _ := json.Marshal(request{Task: "future", At: tomorrow.Format(time.RFC3339)})
+	check := func(body string, want int) {
+		t.Helper()
+		w := call("alice", body)
+		var result struct {
+			Today     string
+			Available map[string]int
+		}
+		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &result) != nil || result.Available[result.Today] != 3 || result.Available[day(tomorrow)] != want {
+			t.Fatal("wrong availability", w.Body)
+		}
+	}
+	check(string(payload), 2)
+	check(`{"Cancel":true}`, 3)
+}

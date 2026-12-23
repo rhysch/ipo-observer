@@ -42,8 +42,14 @@ async function api(path,body){
  if(!res.ok)throw Error(await res.text())
  return res.json()
 }
-let busy=false,prev='',phase=''
+let busy=false,prev='',phase='',limits={},today='',enabled=false,submitting=false
 function label(){
+ const selected=$('when').value?new Date($('when').value).toISOString().slice(0,10):today
+ const left=limits[selected]
+ $('start').disabled=busy||submitting||!enabled||!left
+ $('quota').textContent=!enabled?'Research is offline. Your host needs to configure OpenRouter. Free comparison still works.':
+ left===undefined?'Choose a time within 48 hours.':
+ left+' of 3 requests left '+(selected===today?'today':'on '+selected+' UTC')+' · Resets at midnight UTC'+(left===0?' · Choose another day to schedule.':'')
  $('start').textContent=busy?(phase==='Scheduled'?'Scheduled':'Researching…'):$('when').value?'Schedule research':$('pdf').files.length?'Analyse PDF':'Research now'
 }
 $('when').onchange=$('pdf').onchange=label
@@ -51,10 +57,10 @@ if(location.protocol==='file:'){
  $('form').textContent='Open your IPO Observer server link or use Offline.html for local calculations.'
  throw Error('Use the server link')
 }
-function show({job:j,configured,remaining,hosted}){
- $('quota').textContent=configured?remaining+' of 3 requests left today · Resets at midnight UTC':'Research is offline. Your host needs to configure OpenRouter. Free comparison still works.'
+function show({job:j,configured,available,hosted,today:serverDay}){
+ enabled=configured;limits=available;today=serverDay
  phase=j.State;busy=['Scheduled','Researching'].includes(j.State)
- $('start').disabled=busy||!configured;$('cancel').hidden=j.State!=='Scheduled';label()
+ $('cancel').hidden=j.State!=='Scheduled';label()
 
  const startTime=new Date(j.At).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'long'})
  $('status').textContent=j.State==='Scheduled'?'Starts '+startTime+(hosted?'. You can close this tab.':'. Keep this computer awake and the server running.'):j.State==='Researching'?'Research is running. The report will appear below when complete.':j.State==='Ready'?'Report ready below':j.State||''
@@ -69,11 +75,12 @@ function show({job:j,configured,remaining,hosted}){
  }
 }
 async function refresh(){try{show(await api('/research'))}catch{$('err').textContent='Cannot reach your research server. Check your sign-in and refresh.'}}
-refresh();setInterval(()=>{if(busy)refresh()},4000)
+refresh();setInterval(()=>{if(!submitting&&(busy||today!==new Date().toISOString().slice(0,10)))refresh()},4000)
+window.addEventListener('focus',()=>{if(!submitting)refresh()})
 $('cancel').onclick=async()=>{try{show(await api('/research',{Cancel:true}))}catch(e){$('err').textContent=e.message}}
 $('start').onclick=async()=>{
  $('err').textContent=''
- $('start').disabled=true
+ submitting=true;label()
  try{
  const f=$('pdf').files[0]
  if(f&&f.size>8*1024*1024)throw Error('Choose a PDF under 8 MB.')
@@ -81,7 +88,7 @@ $('start').onclick=async()=>{
  const at=$('when').value
  show(await api('/research',{Task:$('task').value,At:at?new Date(at).toISOString():'',PDF:pdf}))
  $('pdf').value='';$('when').value='';
- }catch(e){$('err').textContent=e.message;$('start').disabled=false}
+ }catch(e){$('err').textContent=e.message;await refresh()}finally{submitting=false;label()}
 }
 let reports=[]
 function render(list){
